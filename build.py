@@ -9,14 +9,32 @@ This script:
 """
 
 import os
+import shutil
 import subprocess
 import sys
 
 
+def find_command(name: str) -> str:
+    """Find command executable, handling Windows .cmd/.bat extensions."""
+    path = shutil.which(name)
+    if path:
+        return path
+    # On Windows, try with .cmd extension
+    if sys.platform == "win32":
+        for ext in (".cmd", ".bat", ".exe"):
+            path = shutil.which(name + ext)
+            if path:
+                return path
+    print(f"Error: '{name}' not found. Please install it and ensure it's in PATH.")
+    sys.exit(1)
+
+
 def run_command(cmd: list[str], cwd: str = None) -> None:
     """Run a command and check for errors."""
+    # Resolve the command executable for Windows compatibility
+    cmd[0] = find_command(cmd[0])
     print(f"Running: {' '.join(cmd)}")
-    result = subprocess.run(cmd, cwd=cwd, check=False)
+    result = subprocess.run(cmd, cwd=cwd, check=False, shell=(sys.platform == "win32"))
     if result.returncode != 0:
         print(f"Error: Command failed with code {result.returncode}")
         sys.exit(1)
@@ -57,7 +75,7 @@ def main():
     exe_path = os.path.join(base_dir, "dist", "CampusAI.exe")
     if os.path.exists(exe_path):
         size_mb = os.path.getsize(exe_path) / (1024 * 1024)
-        print(f"\nBuild successful!")
+        print("\nBuild successful!")
         print(f"Output: {exe_path}")
         print(f"Size: {size_mb:.1f} MB")
         if size_mb > 100:
