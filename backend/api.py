@@ -1,6 +1,9 @@
 """Flask API for the Campus AI Agent."""
 
-from flask import Flask, jsonify, request
+import sys
+from pathlib import Path
+
+from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
 
 from backend.agent import Agent
@@ -13,7 +16,20 @@ from backend.knowledge import (
     get_risk_warning,
 )
 
-app = Flask(__name__)
+
+def _get_frontend_dist() -> str:
+    """Get path to frontend dist directory."""
+    if getattr(sys, "frozen", False):
+        base_dir = Path(sys._MEIPASS)
+    else:
+        base_dir = Path(__file__).parent.parent
+    dist = base_dir / "frontend" / "dist"
+    return str(dist) if dist.exists() else ""
+
+
+_frontend_dist = _get_frontend_dist()
+
+app = Flask(__name__, static_folder=_frontend_dist or None, static_url_path="")
 CORS(app)
 
 agent = Agent()
@@ -88,6 +104,25 @@ def get_trading_info():
         "basics": TRADING_BASICS,
         "risk_warning": get_risk_warning(),
     })
+
+
+@app.route("/")
+def serve_index():
+    """Serve the frontend index.html."""
+    if _frontend_dist:
+        return send_from_directory(_frontend_dist, "index.html")
+    return "<h1>Frontend not built. Run: cd frontend && npm run build</h1>", 404
+
+
+@app.route("/<path:path>")
+def serve_static_files(path):
+    """Serve frontend static files, fallback to index.html for SPA routing."""
+    if _frontend_dist:
+        file_path = Path(_frontend_dist) / path
+        if file_path.exists():
+            return send_from_directory(_frontend_dist, path)
+        return send_from_directory(_frontend_dist, "index.html")
+    return "", 404
 
 
 def create_app() -> Flask:
