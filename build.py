@@ -31,8 +31,9 @@ def find_command(name: str) -> str:
 
 def run_command(cmd: list[str], cwd: str = None) -> None:
     """Run a command and check for errors."""
-    # Resolve the command executable for Windows compatibility
-    cmd[0] = find_command(cmd[0])
+    # Resolve the command executable for Windows compatibility (skip if already absolute)
+    if not os.path.isabs(cmd[0]):
+        cmd[0] = find_command(cmd[0])
     print(f"Running: {' '.join(cmd)}")
     result = subprocess.run(cmd, cwd=cwd, check=False, shell=(sys.platform == "win32"))
     if result.returncode != 0:
@@ -64,10 +65,10 @@ def main():
         sys.exit(1)
     print(f"Frontend built successfully: {dist_dir}")
 
-    # Step 3: Package with PyInstaller
+    # Step 3: Package with PyInstaller (use python -m to avoid PATH issues)
     print("\n[3/3] Packaging with PyInstaller...")
     run_command(
-        ["pyinstaller", "--clean", "--noconfirm", "build.spec"],
+        [sys.executable, "-m", "PyInstaller", "--clean", "--noconfirm", "build.spec"],
         cwd=base_dir,
     )
 
