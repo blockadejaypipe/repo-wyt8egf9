@@ -1,6 +1,8 @@
 import axios from 'axios'
 
-const API_BASE = '/api'
+// Use absolute URL to ensure connection works in all modes
+// (file:// protocol, http://, and pywebview)
+const API_BASE = 'http://127.0.0.1:5174/api'
 
 const client = axios.create({
   baseURL: API_BASE,
